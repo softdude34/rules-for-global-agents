@@ -4,12 +4,12 @@
   "description": "Global coding rules for TypeScript & NestJS + AI agent skills.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/thaiannguyen-05/rules-for-global-agents.git"
+    "url": "git+https://github.com/softdude34/rules-for-global-agents.git"
   },
   "bugs": {
-    "url": "https://github.com/thaiannguyen-05/rules-for-global-agents/issues"
+    "url": "https://github.com/softdude34/rules-for-global-agents/issues"
   },
-  "homepage": "https://github.com/thaiannguyen-05/rules-for-global-agents#readme",
+  "homepage": "https://github.com/softdude34/rules-for-global-agents#readme",
   "publishConfig": {
     "access": "public",
     "provenance": true
