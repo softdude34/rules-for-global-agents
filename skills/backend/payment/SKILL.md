@@ -147,7 +147,9 @@ Gateway-specific env lives in the adapter (see `references/sepay-adapter.md`).
 
 ## Conventions
 
-- If a request body or method input has more than 2 properties, wrap it in a DTO; otherwise positional params are acceptable.
+- Every POST/PUT/PATCH handler that reads a body types it with a DTO class; bodyless POST and GET/DELETE params may stay positional.
+- DTO defaults live in the DTO property initializer (e.g. `limit: number = 10`); never apply or mutate them in a service.
+- PATCH DTOs carry no defaults — omitted means unchanged; PUT may default because it replaces the resource.
 - The Prisma transaction client (`tx`) is always passed as a separate parameter, never folded into a DTO.
 - DTOs live in `dto/` and are validated with `class-validator`/`class-transformer`.
 

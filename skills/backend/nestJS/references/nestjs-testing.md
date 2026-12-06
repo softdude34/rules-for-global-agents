@@ -24,9 +24,11 @@
 ### Service Test
 ```typescript
 import { Test } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
 import { UserService } from './user.service';
 import { UserRepository } from './user.repository';
 import { EmailService } from './email.service';
+import { FindUsersDto } from './dto/find-users.dto';
 
 describe('UserService', () => {
   let service: UserService;
@@ -41,6 +43,7 @@ describe('UserService', () => {
           provide: UserRepository,
           useValue: {
             findById: jest.fn(),
+            findAll: jest.fn(),
             save: jest.fn(),
             delete: jest.fn(),
           },
@@ -79,6 +82,21 @@ describe('UserService', () => {
       await expect(
         service.createUser({ email: 'exists@example.com', name: 'Test' }),
       ).rejects.toThrow('Email already exists');
+    });
+  });
+
+  describe('findAll', () => {
+    it('should apply pagination defaults from the DTO', async () => {
+      // Simulates ValidationPipe({ transform: true }): defaults come from the DTO class.
+      const dto = plainToInstance(FindUsersDto, {});
+      expect(dto.limit).toBe(10);
+      expect(dto.page).toBe(1);
+
+      userRepo.findAll.mockResolvedValue([]);
+
+      await service.findAll(dto);
+
+      expect(userRepo.findAll).toHaveBeenCalledWith({ take: 10, skip: 0 });
     });
   });
 });
@@ -388,6 +406,8 @@ const module = await Test.createTestingModule({
 - Unit tests mock all dependencies and test single classes in isolation
 - Integration tests use real database (TestContainers) and verify module interactions
 - E2E tests exercise the full HTTP stack including guards, pipes, interceptors
+- DTO defaults come from class property initializers — tests that depend on them must use `plainToInstance`, not plain object literals
+- Never re-apply defaults in a service or a test fixture — fix the DTO initializer
 - TestContainers provides disposable databases for integration testing
 - Clean database between tests to avoid state pollution
 - Guard mocking enables testing authenticated endpoints without tokens

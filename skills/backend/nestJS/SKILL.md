@@ -1,25 +1,26 @@
 ---
 name: nestjs
-description: NestJS backend rules — Fastify platform, module structure, zod validation. Use when building or reviewing NestJS code.
+description: NestJS backend rules — Fastify platform, module structure, class-validator DTOs with defaults. Use when building or reviewing NestJS code.
 ---
 # NestJS Architecture
 
 ## Purpose
-Structure NestJS applications with module-based architecture — domain modules, shared modules, dynamic modules, monorepo projects, and provider scoping.
+Structure NestJS applications with module-based architecture — domain modules, shared modules, dynamic modules, monorepo projects, provider scoping, and class-validator DTOs with defaults.
 
 ## Agent Protocol
 
 ### Trigger
-User request includes: `NestJS module structure`, `NestJS architecture`, `NestJS project layout`, `NestJS DI`, `NestJS modules`, `NestJS monorepo`, `NestJS providers`.
+User request includes: `NestJS module structure`, `NestJS architecture`, `NestJS project layout`, `NestJS DI`, `NestJS modules`, `NestJS monorepo`, `NestJS providers`, `NestJS DTO`, `NestJS validation`.
 
 ### Input Context
 - NestJS version (10+)
 - Architecture style (modular, monorepo, microservices)
 - Database (TypeORM, Prisma, MikroORM, Mongoose)
 - Transport (HTTP, WebSocket, TCP, RabbitMQ)
+- Validation (class-validator + class-transformer DTOs with defaults)
 
 ### Output Artifact
-Module structure, provider registration, module exports, monorepo layout, DI setup.
+Module structure, DTO classes with defaults, provider registration, module exports, monorepo layout, DI setup.
 
 ### Response Format
 Produce artifact directly. No preamble, no postamble, no explanations.
@@ -27,6 +28,9 @@ Produce artifact directly. No preamble, no postamble, no explanations.
 ### Completion Criteria
 - Root module imports feature modules
 - Each domain has its own module with controllers, services, repositories
+- Every POST/PUT/PATCH handler that reads a body uses a DTO class
+- DTO defaults are declared in the DTO, never applied in services
+- Global `ValidationPipe` runs with `transform: true` so DTO defaults apply
 - Modules export only what other modules need
 - Global modules registered sparingly (shared infra only)
 - Dynamic modules configured with forRoot/forFeature
@@ -55,6 +59,30 @@ import {
 const app = await NestFactory.create<NestFastifyApplication>(
   AppModule,
   new FastifyAdapter({ trustProxy: true }),
+);
+```
+
+## Validation
+
+- Use `class-validator` + `class-transformer` for request DTOs — never zod schemas in Nest controllers.
+- Register one global `ValidationPipe` in `main.ts` — no per-route pipes unless intentionally overriding.
+- Set `transform: true` — without it DTO classes are not instantiated and property-initializer defaults never apply.
+- Set `whitelist: true` + `forbidNonWhitelisted: true` — unknown fields are rejected, not silently stripped.
+- Use explicit `@Type(() => Number)` for numeric fields; `enableImplicitConversion` is optional and hides coercion errors.
+- Zod is only for non-DTO boundaries (env/config, external payloads, AI tool schemas) — not for controller DTOs.
+- DTO defaults live in the DTO class (`limit: number = 10`), never in services (`if (!dto.limit) dto.limit = 10` is forbidden).
+- PATCH DTOs never carry defaults — omitted means "leave unchanged"; PUT may default because it replaces the resource.
+
+```typescript
+// main.ts
+import { ValidationPipe } from '@nestjs/common';
+
+app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
 );
 ```
 
@@ -252,4 +280,4 @@ export async function correlationIdPlugin(app: FastifyInstance) {
 ## References
 
 - Feature slice layout, types, guards, dto, service, controller rules: `references/nestjs-module.md`.
-- Unit, integration, E2E testing strategies, TestContainers, mocking: `references/nestjs-testing.md`.
+- Unit, integration, E2E testing strategies, DTO-default tests, TestContainers, mocking: `references/nestjs-testing.md`.

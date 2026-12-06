@@ -23,7 +23,7 @@
     },
     {
       "name": "nestjs",
-      "description": "NestJS backend rules — Fastify platform, module structure, zod validation",
+      "description": "NestJS backend rules — Fastify platform, module structure, class-validator DTOs with defaults",
       "version": "1.0.0",
       "tags": [
         "nestjs",
@@ -87,6 +87,42 @@
         "SKILL.md",
         "references/infra.md",
         "references/app-integration.md"
+      ]
+    },
+    {
+      "name": "read-committed",
+      "description": "READ COMMITTED isolation rules — anomalies (lost update, write skew, phantom/non-repeatable reads), locking, optimistic concurrency, deadlock retry",
+      "version": "1.0.0",
+      "tags": [
+        "database",
+        "transaction",
+        "postgresql",
+        "concurrency",
+        "prisma"
+      ],
+      "path": "skills/backend/transaction/read_commited",
+      "files": [
+        "SKILL.md",
+        "references/anomalies.md",
+        "references/locking-patterns.md"
+      ]
+    },
+    {
+      "name": "snapshot-isolation",
+      "description": "Snapshot isolation (Postgres REPEATABLE READ) rules — stable snapshot, first-committer-wins, write skew, retry on 40001, read-only transactions, long-snapshot hazards",
+      "version": "1.0.0",
+      "tags": [
+        "database",
+        "transaction",
+        "postgresql",
+        "concurrency",
+        "prisma"
+      ],
+      "path": "skills/backend/transaction/snapshot_isolation",
+      "files": [
+        "SKILL.md",
+        "references/anomalies.md",
+        "references/retry-and-patterns.md"
       ]
     }
   ]
