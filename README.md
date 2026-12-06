@@ -27,10 +27,12 @@ cp -r skills/infrastructure/prisma ~/.agents/skills/
 | Skill | Đường dẫn | Dùng khi |
 |-------|-----------|----------|
 | `improve-codenase-systems` | `skills/enhance/improve-codenase-systems/` | Muốn scan codebase tìm vấn đề kiến trúc — nói "scan codebase" hoặc "improve codebase" trong prompt |
-| `nestjs` | `skills/backend/nestJS/` | Viết/review code NestJS — module structure, Fastify, zod validation, DI |
+| `nestjs` | `skills/backend/nestJS/` | Viết/review code NestJS — module structure, Fastify, class-validator DTOs + defaults, DI |
 | `payment` | `skills/backend/payment/` | Payment & order lifecycle — Order state machine, Sepay checkout, IPN webhook, locking |
 | `prisma` | `skills/infrastructure/prisma/` | Viết/review Prisma — client singleton, queries, transactions, migrations |
 | `postgresql-replicate` | `skills/db/postgresql/replicate/` | Postgres leader-follower replication — docker infra + read replica integration |
+| `read-committed` | `skills/backend/transaction/read_commited/` | READ COMMITTED isolation rules — anomalies, locking, OCC, deadlock retry |
+| `snapshot-isolation` | `skills/backend/transaction/snapshot_isolation/` | Snapshot isolation (Postgres REPEATABLE READ) rules — write skew, retry on 40001, read-only txns |
 
 Chi tiết từng skill xem file `SKILL.md` trong thư mục tương ứng. Danh mục đầy đủ: `skills/registry.json`.
 
@@ -40,7 +42,9 @@ Chi tiết từng skill xem file `SKILL.md` trong thư mục tương ứng. Danh
 skills/
 ├── backend/nestJS/                    # rules NestJS
 │   ├── SKILL.md
-│   └── references/nestjs-module.md
+│   └── references/
+│       ├── nestjs-module.md
+│       └── nestjs-testing.md
 ├── infrastructure/prisma/             # rules Prisma
 │   ├── SKILL.md
 │   └── references/
