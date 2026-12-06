@@ -2,7 +2,7 @@
 
 Global coding rules for TypeScript & NestJS + AI agent skills.
 
-[![CI](https://github.com/thaiannguyen-05/rules-for-global-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/thaiannguyen-05/rules-for-global-agents/actions/workflows/ci.yml)
+[![CI](https://github.com/softdude34/rules-for-global-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/softdude34/rules-for-global-agents/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/opencode-andev-rules)](https://www.npmjs.com/package/opencode-andev-rules)
 
 ## Cài đặt
