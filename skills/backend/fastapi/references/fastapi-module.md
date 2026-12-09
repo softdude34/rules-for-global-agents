@@ -122,7 +122,7 @@ Use `""` for the collection root. `"/"` produces `/users/` and a redirect from `
 - Validation belongs to the DTO: `Field`, `Annotated`, `field_validator`, `model_validator`. Services never re-validate, repair, or mutate input.
 - Defaults belong to the DTO. Create DTOs may default; PATCH DTOs carry no defaults and reject an empty payload.
 - DTOs import only domain types/enums (`..types`). They import no service, repository, router, adapter, or response schema.
-- `dto/__init__.py` exports only the DTO classes used by the module router and service.
+- `dto/__init__.py` exports only the DTO classes used by the module router, service, and repository protocol.
 - A query group with three or more parameters gets its own DTO (`FindUsersDto`) and is bound with `Query()`.
 
 ```python
@@ -278,13 +278,22 @@ class User:
 - Runs independent async work in parallel. Keeps multi-step writes inside one transaction boundary.
 - No adapter imports. Persistence details stay behind the protocol.
 
+### Atomic writes
+
+- Never `SELECT` before a write to decide whether to write (check-then-act). Attempt the write; the `WHERE` clause or a database constraint decides.
+- A write that needs an existing row does not pre-read it: the adapter raises `RecordNotFound` (404) when the statement matches no row.
+- Uniqueness is enforced by the database: the adapter raises `UniqueViolation`, and the service maps `exc.constraint` to the module exception (`EmailAlreadyRegistered`); an unknown constraint becomes a generic 409 `Conflict`. No `get_by_email`-then-`add`.
+- A business condition belongs in the write (`WHERE status = ...`) or in the locking/OCC patterns of `read-committed` / `snapshot-isolation`. A Python `if` around a read is not a guard.
+- Read-only lookups may return `None` and raise `UserNotFound`; only the write path skips the pre-check.
+- A rowcount check on one statement (`delete(...) -> bool`) is atomic and allowed.
+- One write statement needs no explicit transaction. Multi-step invariants stay inside one service-owned transaction boundary.
+
 ```python
-from dataclasses import replace
 from uuid import UUID, uuid4
 
 from .dto import CreateUserDto, FindUsersDto, UpdateUserDto
 from .exceptions import EmailAlreadyRegistered, UserNotFound
-from .repository import UserRepository
+from .repository import UniqueViolation, UserRepository
 from .types import User
 
 
@@ -293,16 +302,16 @@ class UserService:
         self._repository = repository
 
     async def create(self, payload: CreateUserDto) -> User:
-        existing = await self._repository.get_by_email(payload.email)
-        if existing is not None:
-            raise EmailAlreadyRegistered(payload.email)
         user = User(
             id=uuid4(),
             name=payload.name,
             email=payload.email,
             role=payload.role,
         )
-        return await self._repository.add(user)
+        try:
+            return await self._repository.add(user)
+        except UniqueViolation as exc:
+            raise EmailAlreadyRegistered(payload.email) from exc
 
     async def get(self, user_id: UUID) -> User:
         user = await self._repository.get(user_id)
@@ -318,10 +327,7 @@ class UserService:
         )
 
     async def update(self, user_id: UUID, payload: UpdateUserDto) -> User:
-        user = await self.get(user_id)
-        changes = payload.model_dump(exclude_unset=True, exclude_none=True)
-        updated = replace(user, **changes)
-        return await self._repository.update(updated)
+        return await self._repository.update(user_id, payload)
 
     async def delete(self, user_id: UUID) -> None:
         deleted = await self._repository.delete(user_id)
@@ -333,8 +339,11 @@ Transaction boundaries belong to the service. The adapter exposes unit-of-work p
 
 ## `repository.py` — port
 
-- One `Protocol` per aggregate. Methods are async and speak domain types.
-- No ORM models, SQL strings, sessions, or schema types in the protocol.
+- One `Protocol` per aggregate.
+- Read methods speak domain types and return `Domain | None`; write methods may accept input DTOs from `dto/` and return domain objects.
+- No ORM models, SQL strings, sessions, response schemas, or HTTP objects in the protocol.
+- Declare the exceptions an adapter may raise next to the methods (`UniqueViolation`). `RecordNotFound` lives in `app/common/exception/` because every feature's adapter raises it.
+- The adapter translates ORM errors into these exceptions. ORM error codes and messages never leave the adapter.
 - No business rules. A method answers a data question; the service decides what it means.
 - Keep the protocol small: only the operations the service actually uses.
 
@@ -342,21 +351,28 @@ Transaction boundaries belong to the service. The adapter exposes unit-of-work p
 from typing import Protocol
 from uuid import UUID
 
+from .dto import UpdateUserDto
 from .types import User
 
 
+class UniqueViolation(Exception):
+    def __init__(self, constraint: str) -> None:
+        super().__init__(constraint)
+        self.constraint = constraint
+
+
 class UserRepository(Protocol):
-    async def add(self, user: User) -> User: ...
+    async def add(self, user: User) -> User: ...  # raises UniqueViolation
 
     async def get(self, user_id: UUID) -> User | None: ...
-
-    async def get_by_email(self, email: str) -> User | None: ...
 
     async def find(
         self, search: str, *, limit: int, offset: int
     ) -> list[User]: ...
 
-    async def update(self, user: User) -> User: ...
+    async def update(
+        self, user_id: UUID, payload: UpdateUserDto
+    ) -> User: ...  # raises RecordNotFound
 
     async def delete(self, user_id: UUID) -> bool: ...
 ```
@@ -681,6 +697,11 @@ def get_order_service(
 | PATCH DTO carries defaults | Remove them; omitted means unchanged |
 | DTO imports a service, repository, or router | Keep it to domain types only |
 | Service re-validates or mutates the DTO | Move validation into the DTO |
+| Service reads a row before writing to decide whether to write | Attempt the write; let `WHERE` or the constraint decide |
+| Service pre-checks uniqueness (`get_by_email` then `add`) | Map `UniqueViolation` from the adapter |
+| Adapter leaks an ORM error code or message | Translate it to `UniqueViolation` or `RecordNotFound` |
+| `update` reads, merges, then writes without OCC | Single conditional `UPDATE`, or lock/OCC per transaction skills |
+| Repository protocol accepts a response schema, ORM model, or session | Keep to input DTOs, domain types, and protocol exceptions |
 | Response returned as a domain object without `response_model` | Declare `response_model` and map at the router |
 | JSON Lines route sets `response_model` or `response_class=StreamingResponse` | Omit `response_model`, keep the default response class, annotate `AsyncIterable[ItemRead]` |
 | SSE route sets `response_class=StreamingResponse` or leaves the default | Set `response_class=EventSourceResponse` and annotate `AsyncIterable[...]` |

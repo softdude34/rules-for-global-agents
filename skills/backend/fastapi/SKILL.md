@@ -36,6 +36,7 @@ Produce artifact directly. No preamble, no postamble, no explanations.
 - DTOs are Pydantic `BaseModel` subclasses; all validation and defaults live in the DTO
 - Response schemas live in `schemas.py`; DTOs and response schemas are separate classes
 - Services accept DTOs and return domain objects; they never accept or return response schemas
+- Write paths are atomic: no `SELECT` before a write; the `WHERE` clause or a DB constraint decides, and adapters translate ORM errors into port exceptions
 - Every non-streaming route declares `response_model`; 204, JSON Lines, and SSE routes omit it
 - JSON Lines routes annotate `AsyncIterable[ItemRead]`, leave `response_class` at its default, and run authorization/existence checks before streaming starts
 - SSE routes are generator handlers with `response_class=EventSourceResponse`, annotate `AsyncIterable[...]`, and run authorization/existence checks before streaming starts
@@ -496,6 +497,7 @@ app.add_middleware(
 - Error body is always `{ "detail": str, "code": str }`; `details` is optional. The same shape covers Starlette's own 404 and 405, not just domain errors.
 - `HTTPException` responses keep `exc.headers`: `WWW-Authenticate` on 401, `Allow` on 405, `Retry-After` on 429/503. Dropping them breaks the HTTP contract.
 - `HTTPException` is for HTTP-level failures only (auth, unknown route, method). Domain code raises `AppException` subclasses; domain exceptions never subclass `HTTPException`.
+- `RecordNotFound` (`app/common/exception/`) is the generic 404 an adapter raises when a write matches no row; it subclasses `AppException`, so the shared handler covers it. Module-specific 404 codes stay on the read path.
 - `RequestValidationError` returns 422 with sanitized `details`: keep `loc`, `msg`, `type`; drop `input` and `ctx`, which can echo passwords or PII. Never return `exc.body`.
 - Log by severity: 5xx with `exc_info`, correlation ID, method, and path; 4xx at most a warning without a stack trace. Never log bodies, headers, or tokens.
 - The catch-all `Exception` handler logs server-side and returns a fixed generic 500 message. Never put `str(exc)` in the response.
@@ -528,6 +530,16 @@ class UserNotFound(AppException):
 
     def __init__(self, user_id: UUID) -> None:
         super().__init__(f"User {user_id} not found")
+```
+
+```python
+# app/common/exception/record_not_found.py
+from app.common.exception.app_exception import AppException
+
+
+class RecordNotFound(AppException):
+    status_code = 404
+    code = "RECORD_NOT_FOUND"
 ```
 
 ```python
@@ -657,12 +669,6 @@ class InMemoryUserRepository(UserRepository):
 
     async def get(self, user_id: UUID) -> User | None:
         return self._users.get(user_id)
-
-    async def get_by_email(self, email: str) -> User | None:
-        return next(
-            (user for user in self._users.values() if user.email == email),
-            None,
-        )
 
     async def find(
         self, search: str, *, limit: int, offset: int

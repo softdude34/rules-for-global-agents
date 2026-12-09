@@ -443,12 +443,6 @@ class InMemoryUserRepository(UserRepository):
     async def get(self, user_id: UUID) -> User | None:
         return self._users.get(user_id)
 
-    async def get_by_email(self, email: str) -> User | None:
-        return next(
-            (user for user in self._users.values() if user.email == email),
-            None,
-        )
-
     async def find(
         self, search: str, *, limit: int, offset: int
     ) -> list[User]:
