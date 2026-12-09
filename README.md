@@ -1,6 +1,6 @@
 # opencode-andev-rules
 
-Global coding rules for TypeScript & NestJS + AI agent skills.
+Global coding rules for TypeScript/NestJS & Python/FastAPI + AI agent skills.
 
 [![CI](https://github.com/softdude34/rules-for-global-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/softdude34/rules-for-global-agents/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/opencode-andev-rules)](https://www.npmjs.com/package/opencode-andev-rules)
@@ -19,6 +19,7 @@ npm install opencode-andev-rules
 ```bash
 cp -r skills/enhance/improve-codenase-systems ~/.agents/skills/
 cp -r skills/backend/nestJS ~/.agents/skills/
+cp -r skills/backend/fastapi ~/.agents/skills/
 cp -r skills/infrastructure/prisma ~/.agents/skills/
 ```
 
@@ -28,6 +29,7 @@ cp -r skills/infrastructure/prisma ~/.agents/skills/
 |-------|-----------|----------|
 | `improve-codenase-systems` | `skills/enhance/improve-codenase-systems/` | Muốn scan codebase tìm vấn đề kiến trúc — nói "scan codebase" hoặc "improve codebase" trong prompt |
 | `nestjs` | `skills/backend/nestJS/` | Viết/review code NestJS — module structure, Fastify, class-validator DTOs + defaults, DI |
+| `fastapi` | `skills/backend/fastapi/` | Viết/review code FastAPI — modular feature layout, app factory, routers, Depends wiring, Pydantic DTOs, response schemas, middleware/CORS, streaming JSON Lines, SSE, background tasks, error boundaries |
 | `payment` | `skills/backend/payment/` | Payment & order lifecycle — Order state machine, Sepay checkout, IPN webhook, locking |
 | `prisma` | `skills/infrastructure/prisma/` | Viết/review Prisma — client singleton, queries, transactions, migrations |
 | `postgresql-replicate` | `skills/db/postgresql/replicate/` | Postgres leader-follower replication — docker infra + read replica integration |
@@ -45,6 +47,11 @@ skills/
 │   └── references/
 │       ├── nestjs-module.md
 │       └── nestjs-testing.md
+├── backend/fastapi/                   # rules FastAPI structure
+│   ├── SKILL.md
+│   └── references/
+│       ├── fastapi-project.md
+│       └── fastapi-module.md
 ├── infrastructure/prisma/             # rules Prisma
 │   ├── SKILL.md
 │   └── references/

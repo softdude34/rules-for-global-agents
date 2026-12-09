@@ -38,6 +38,29 @@
       ]
     },
     {
+      "name": "fastapi",
+      "description": "FastAPI backend structure rules — modular feature layout, app factory, routers, Depends wiring, Pydantic DTOs, response schemas, middleware/CORS, streaming JSON Lines, SSE, background tasks, error boundaries",
+      "version": "1.0.0",
+      "tags": [
+        "fastapi",
+        "python",
+        "backend",
+        "architecture",
+        "modular",
+        "middleware",
+        "cors",
+        "streaming",
+        "sse",
+        "background-tasks"
+      ],
+      "path": "skills/backend/fastapi",
+      "files": [
+        "SKILL.md",
+        "references/fastapi-project.md",
+        "references/fastapi-module.md"
+      ]
+    },
+    {
       "name": "payment",
       "description": "Payment & order lifecycle — Order state machine, Sepay checkout, IPN webhook, locking & idempotency",
       "version": "1.0.0",
